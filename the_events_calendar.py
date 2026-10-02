@@ -86,6 +86,7 @@ states = {"florida": ["FL", "Florida"],
           "michigan": ["MI", "Michigan"],
           "arizona": ["AZ", "Arizona"],
           "nevada": ["NV", "Nevada"],
+          "maine": ["ME", "Maine"],
           }
 
 
