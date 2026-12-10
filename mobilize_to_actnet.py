@@ -254,8 +254,8 @@ def mobilize_america_to_action_network(start, end, dry_run):
             add_action_network_tags_and_fields(people_entry, event)
             people_entry['events'].append((event['id'], record_start))
             timestamp = people_entry['last_event'][1]
-            if start > timestamp:
-                people_entry['last_event'] = (event['id'], start)
+            if record_start > timestamp:
+                people_entry['last_event'] = (event['id'], record_start)
             attendee_records.append([people[email]['fn'], people[email]['ln'], email, people[email]['zip'],
                                      people[email]['phone'], event['id'], timestamp_to_date_time(record_start),
                                      record['status'], event['sponsor']['name']])

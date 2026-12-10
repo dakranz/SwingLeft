@@ -1,9 +1,11 @@
 import datetime
 import json
 import logging
+import random
 import re
 import requests
 import sys
+import time
 import urllib.parse
 
 import api_key
@@ -130,7 +132,20 @@ def get_calendar_events():
     count = None
     while True:
         logger.info(url)
-        r = requests.get(url, headers=the_events_calendar.auth_header())
+        backoff = 2
+        while True:
+            r = requests.get(url, headers=the_events_calendar.auth_header())
+            if r.status_code == 504:
+                # server timeout
+                sleep = random.randint(1, 5) * backoff
+                logger.info('Server error get_calendar_events: sleeping %s backoff %s', sleep, backoff)
+                time.sleep(sleep)
+                backoff = backoff * 1.5
+                if backoff <= 16:
+                    continue
+            if backoff > 2:
+                logger.info('Continuing')
+            break
         assert r.ok, r.text
         j_data = r.json()
         if count is None:
