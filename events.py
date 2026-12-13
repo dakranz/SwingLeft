@@ -123,6 +123,25 @@ def get_all_mobilize_events():
     return events
 
 
+def get_calendar_data(url, code, message):
+    logger.info(url)
+    backoff = 2
+    while True:
+        r = requests.get(url, headers=the_events_calendar.auth_header())
+        if r.status_code == code:
+            sleep = random.randint(1, 5) * backoff
+            logger.info('%s: sleeping %s backoff %s', message, sleep, backoff)
+            time.sleep(sleep)
+            backoff = backoff * 1.5
+            if backoff <= 16:
+                continue
+        if backoff > 2:
+            logger.info('Continuing')
+        break
+    assert r.ok, r.text
+    return r
+
+
 def get_calendar_events():
     if use_saved_data:
         return load_calendar_events()
@@ -131,22 +150,7 @@ def get_calendar_events():
     url = calendar_api_base_url() + 'events?status=publish&per_page=50&start_date=' + now
     count = None
     while True:
-        logger.info(url)
-        backoff = 2
-        while True:
-            r = requests.get(url, headers=the_events_calendar.auth_header())
-            if r.status_code == 504:
-                # server timeout
-                sleep = random.randint(1, 5) * backoff
-                logger.info('Server error get_calendar_events: sleeping %s backoff %s', sleep, backoff)
-                time.sleep(sleep)
-                backoff = backoff * 1.5
-                if backoff <= 16:
-                    continue
-            if backoff > 2:
-                logger.info('Continuing')
-            break
-        assert r.ok, r.text
+        r = get_calendar_data(url, 504, 'Server error get_calendar_events')
         j_data = r.json()
         if count is None:
             count = j_data['total']
@@ -191,9 +195,7 @@ def get_calendar_metadata(kinds=('categories', 'tags', 'venues', 'organizers')):
         data = []
         count = None
         while True:
-            logger.info(url)
-            r = requests.get(url, headers=the_events_calendar.auth_header())
-            assert r.ok, r.text
+            r = get_calendar_data(url, 504, 'Server error get_calendar_metadata')
             j_data = r.json()
             if count is None:
                 count = j_data['total']
