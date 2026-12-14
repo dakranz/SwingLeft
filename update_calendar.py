@@ -96,10 +96,12 @@ def get_venue(venue_list, venue_map, venue_name, city, state, zip_code, address,
     logger.info("Creating venue for %s %s %s %s %s %s", venue_name, city, state, address, latitude, longitude)
     if args.dry_run:
         return {'id': 0}
-    r = requests.post(venues_base_url(), headers=the_events_calendar.auth_header(), json=data)
-    if not r.ok:
-        logger.warning("Could not create venue for %s: %s", data, r.text)
-        return None
+    for i in range(1, 4):
+        r = requests.post(venues_base_url(), headers=the_events_calendar.auth_header(), json=data)
+        if r.ok:
+            break
+        time.sleep(i * 5)
+    assert r.ok, r.text
     new_venue = r.json()
     logger.info("Created venue %s", new_venue['id'])
     if latitude and longitude:
@@ -247,7 +249,6 @@ def update_calendar(path):
             logger.debug("post data: %s", pformat(post_data))
             if args.dry_run:
                 continue
-            r = None
             for i in range(1, 4):
                 if event is None:
                     r = create_event(post_data)
@@ -255,12 +256,8 @@ def update_calendar(path):
                     r = update_event(event['id'], post_data)
                 if r.ok:
                     break
-                logger.info("Server error: %s", r.text)
-                r = None
                 time.sleep(i * 5)
-            if r is None:
-                logger.error("Retries failed")
-                continue
+            assert r.ok, r.text
             returned_data = r.json()
             logger.info("Returned: %s %s", returned_data['id'], returned_data['url'])
             logger.debug(pformat(returned_data))
